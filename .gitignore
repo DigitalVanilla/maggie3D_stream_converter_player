@@ -1,0 +1,5 @@
+build/
+maggie-stream-gui.pref
+imgui.ini
+*.ini
+release/
