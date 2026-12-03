@@ -14,7 +14,7 @@ GLuint CreateOpenGlTextureFromRgba(
     std::uint32_t width,
     std::uint32_t height,
     const std::vector<unsigned char> &rgba);
-GLuint CreateCheckerTexture();
+GLuint CreateProceduralTexture(MaggieProceduralTexturePattern pattern);
 void RenderPreviewOpenGl(const PreviewRenderJob &job);
 void PreviewDrawCallback(const ImDrawList *, const ImDrawCmd *cmd);
 }

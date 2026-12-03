@@ -1,4 +1,5 @@
 #include "TexturePayload.h"
+#include "ProceduralTexture.h"
 
 #include <array>
 #include <cstdint>
@@ -50,46 +51,23 @@ std::size_t Dxt1LevelSize(std::uint32_t width)
     return static_cast<std::size_t>((width * width) / 2U);
 }
 
-void AppendSolidDxt1Block(std::vector<std::uint8_t> &data, std::uint16_t colour)
+void AppendProceduralDxt1Level(
+    std::vector<std::uint8_t> &data,
+    MaggieProceduralTexturePattern pattern,
+    std::uint32_t width)
 {
-    data.push_back(static_cast<std::uint8_t>(colour & 0xff));
-    data.push_back(static_cast<std::uint8_t>((colour >> 8) & 0xff));
-    data.push_back(static_cast<std::uint8_t>(colour & 0xff));
-    data.push_back(static_cast<std::uint8_t>((colour >> 8) & 0xff));
-    data.push_back(0x00);
-    data.push_back(0x00);
-    data.push_back(0x00);
-    data.push_back(0x00);
+    AppendDxt1RgbLevel(data, MakeProceduralRgbLevel(pattern, width), width);
 }
 
-void AppendCheckerDxt1Level(std::vector<std::uint8_t> &data, std::uint32_t width)
-{
-    constexpr std::uint16_t kBlack565 = 0x0000;
-    constexpr std::uint16_t kWhite565 = 0xffff;
-    const std::uint32_t blocks_per_row = width / 4U;
-
-    for (std::uint32_t block_y = 0; block_y < blocks_per_row; ++block_y) {
-        for (std::uint32_t block_x = 0; block_x < blocks_per_row; ++block_x) {
-            const std::uint32_t pixel_x = block_x * 4U;
-            const std::uint32_t pixel_y = block_y * 4U;
-            const bool white_square =
-                (((pixel_x / kFallbackCheckerTilePixels) +
-                  (pixel_y / kFallbackCheckerTilePixels)) % 2U) == 0;
-
-            AppendSolidDxt1Block(data, white_square ? kWhite565 : kBlack565);
-        }
-    }
-}
-
-TexturePayload MakeCheckerTexturePayload(std::uint32_t width)
+TexturePayload MakeProceduralTexturePayload(std::uint32_t width, MaggieProceduralTexturePattern pattern)
 {
     TexturePayload payload;
 
     payload.width = width;
     payload.texture_size = ValidatedTextureSizeFromWidth(width);
-    payload.used_checker_texture = true;
+    payload.used_procedural_texture = true;
     for (int texture_size = payload.texture_size; texture_size >= kStreamMinMipTextureSize; --texture_size) {
-        AppendCheckerDxt1Level(payload.data, 1U << texture_size);
+        AppendProceduralDxt1Level(payload.data, pattern, 1U << texture_size);
     }
 
     return payload;
@@ -98,7 +76,8 @@ TexturePayload MakeCheckerTexturePayload(std::uint32_t width)
 
 TexturePayload LoadDdsTexturePayload(
     const std::filesystem::path &texture_path,
-    std::uint32_t requested_width)
+    std::uint32_t requested_width,
+    MaggieProceduralTexturePattern fallback_pattern)
 {
     TexturePayload payload;
     std::ifstream file(texture_path, std::ios::binary);
@@ -148,7 +127,8 @@ TexturePayload LoadDdsTexturePayload(
         const std::uint32_t mip_width = 1U << texture_size;
         const std::size_t level_size = Dxt1LevelSize(mip_width);
 
-        if (source_offset <= source_data.size() && source_data.size() - source_offset >= level_size) {
+        if (!payload.added_procedural_mip_fallback &&
+            source_offset <= source_data.size() && source_data.size() - source_offset >= level_size) {
             payload.data.insert(
                 payload.data.end(),
                 source_data.begin() + static_cast<std::ptrdiff_t>(source_offset),
@@ -161,8 +141,9 @@ TexturePayload LoadDdsTexturePayload(
             throw std::runtime_error("DDS is missing top-level DXT1 data: " + texture_path.string());
         }
 
-        AppendCheckerDxt1Level(payload.data, mip_width);
-        payload.added_checker_mip_fallback = true;
+        // After an incomplete mip, remaining bytes belong to that mip, not a smaller one.
+        AppendProceduralDxt1Level(payload.data, fallback_pattern, mip_width);
+        payload.added_procedural_mip_fallback = true;
     }
 
     return payload;
@@ -179,10 +160,10 @@ TexturePayload BuildTexturePayload(
     if (texture_path.empty()) {
         const std::uint32_t texture_width =
             options.texture_width != 0 ? options.texture_width : kDefaultStreamTextureWidth;
-        return MakeCheckerTexturePayload(texture_width);
+        return MakeProceduralTexturePayload(texture_width, options.fallback_pattern);
     }
 
-    return LoadDdsTexturePayload(texture_path, options.texture_width);
+    return LoadDdsTexturePayload(texture_path, options.texture_width, options.fallback_pattern);
 }
 
 void AppendTexturePayload(std::vector<std::uint8_t> &data, const TexturePayload &payload)

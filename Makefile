@@ -9,17 +9,19 @@ SRCS := \
 	core/MptLayout.cpp \
 	core/ObjSequence.cpp \
 	core/MptStreamWriter.cpp \
-	core/TexturePayload.cpp
+	core/TexturePayload.cpp \
+	core/ProceduralTexture.cpp
 HDRS := \
 	core/MaggieStreamConverter.h \
 	core/ConverterCore.h \
 	core/MptLayout.h \
 	core/ObjSequence.h \
 	core/MptStreamWriter.h \
-	core/TexturePayload.h
+	core/TexturePayload.h \
+	core/ProceduralTexture.h
 
-IMGUI_DIR ?= D:/SDK/imgui
-SDL3_DIR ?= D:/SDK/SDL3
+IMGUI_DIR ?= Y:/SDK/imgui
+SDL3_DIR ?= Y:/SDK/SDL3
 GUI_TARGET := build/maggie-stream-gui.exe
 RELEASE_DIR ?= release
 GUI_RES := build/MaggieStreamGui.res
@@ -33,6 +35,7 @@ GUI_SRCS := \
 	core/ObjSequence.cpp \
 	core/MptStreamWriter.cpp \
 	core/TexturePayload.cpp \
+	core/ProceduralTexture.cpp \
 	$(IMGUI_DIR)/imgui.cpp \
 	$(IMGUI_DIR)/imgui_draw.cpp \
 	$(IMGUI_DIR)/imgui_tables.cpp \
@@ -42,8 +45,10 @@ GUI_SRCS := \
 GUI_HDRS := $(HDRS) gui/MaggieStreamGuiPreviewIO.h gui/MaggieStreamGuiRender.h gui/MaggieStreamGuiTypes.h gui/MaggieStreamGui.rc $(GUI_ICON)
 GUI_CXXFLAGS := $(CXXFLAGS) -I. -I$(IMGUI_DIR) -I$(IMGUI_DIR)/backends -I$(SDL3_DIR)/include
 GUI_LDFLAGS := -L$(SDL3_DIR)/lib -lSDL3 -lopengl32 -mwindows
+TEST_TARGET := build/texture-tests.exe
+TEST_SRCS := tests/TextureTests.cpp core/TexturePayload.cpp core/ProceduralTexture.cpp
 
-.PHONY: all cli gui release rebuild-release clean clean-release
+.PHONY: all cli gui test release rebuild-release clean clean-release
 
 all: $(TARGET)
 
@@ -51,8 +56,15 @@ cli: $(TARGET)
 
 gui: $(GUI_TARGET)
 
+test: $(TEST_TARGET)
+	./$(TEST_TARGET)
+
+$(TEST_TARGET): $(TEST_SRCS) $(HDRS) Makefile
+	powershell -NoProfile -Command "New-Item -ItemType Directory -Force '$(dir $@)' | Out-Null"
+	$(CXX) $(CXXFLAGS) -D_GLIBCXX_ASSERTIONS -I. -o $@ $(TEST_SRCS)
+
 release: cli gui
-	powershell -NoProfile -Command '$$root = (Resolve-Path -LiteralPath ".").Path; $$target = [IO.Path]::GetFullPath((Join-Path $$root "$(RELEASE_DIR)")); if (-not $$target.StartsWith($$root + [IO.Path]::DirectorySeparatorChar)) { throw ("Refusing to package outside workspace: " + $$target) }; if (Test-Path -LiteralPath $$target) { Remove-Item -LiteralPath $$target -Recurse -Force }; New-Item -ItemType Directory -Force $$target | Out-Null; New-Item -ItemType Directory -Force (Join-Path $$target "tools") | Out-Null; Copy-Item -Force "$(TARGET)" $$target; Copy-Item -Force "$(GUI_TARGET)" $$target; Copy-Item -Force "$(SDL3_DIR)/bin/SDL3.dll" $$target; Copy-Item -Force "README.md" $$target; Copy-Item -Force "tools/bake_fbx_to_obj_sequence.py" (Join-Path $$target "tools"); if (Test-Path -LiteralPath "samples") { $$samplesTarget = Join-Path $$target "samples"; New-Item -ItemType Directory -Force $$samplesTarget | Out-Null; Get-ChildItem -LiteralPath "samples" | Where-Object { $$_.Name -ne "goblin.mpt" } | Copy-Item -Destination $$samplesTarget -Recurse -Force }; Write-Host ("Release package written to " + $$target)'
+	powershell -NoProfile -Command '$$root = (Resolve-Path -LiteralPath ".").Path; $$target = [IO.Path]::GetFullPath((Join-Path $$root "$(RELEASE_DIR)")); if (-not $$target.StartsWith($$root + [IO.Path]::DirectorySeparatorChar)) { throw ("Refusing to package outside workspace: " + $$target) }; if (Test-Path -LiteralPath $$target) { Remove-Item -LiteralPath $$target -Recurse -Force }; New-Item -ItemType Directory -Force $$target | Out-Null; New-Item -ItemType Directory -Force (Join-Path $$target "tools") | Out-Null; Copy-Item -Force "$(TARGET)" $$target; Copy-Item -Force "$(GUI_TARGET)" $$target; Copy-Item -Force "$(SDL3_DIR)/bin/SDL3.dll" $$target; Copy-Item -Force "README.md" $$target; Copy-Item -Force "tools/bake_fbx_to_obj_sequence.py" (Join-Path $$target "tools"); if (Test-Path -LiteralPath "samples") { $$samplesTarget = Join-Path $$target "samples"; New-Item -ItemType Directory -Force $$samplesTarget | Out-Null; Get-ChildItem -LiteralPath "samples" | Copy-Item -Destination $$samplesTarget -Recurse -Force }; Write-Host ("Release package written to " + $$target)'
 
 rebuild-release:
 	$(MAKE) clean

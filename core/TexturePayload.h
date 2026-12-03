@@ -11,7 +11,8 @@ namespace maggie_stream
 {
 TexturePayload LoadDdsTexturePayload(
     const std::filesystem::path &texture_path,
-    std::uint32_t requested_width);
+    std::uint32_t requested_width,
+    MaggieProceduralTexturePattern fallback_pattern = MaggieProceduralTexturePattern::Checkerboard);
 TexturePayload BuildTexturePayload(
     const MaggieStreamConvertOptions &options,
     const KeyFrameModel &model);

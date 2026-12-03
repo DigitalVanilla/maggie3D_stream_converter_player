@@ -150,8 +150,8 @@ bool MaggieConvertStream(
 
         local_stats.output_bytes = static_cast<std::uint64_t>(data.size());
         local_stats.used_dds_texture = texture.used_dds_texture;
-        local_stats.used_checker_texture = texture.used_checker_texture;
-        local_stats.added_checker_mip_fallback = texture.added_checker_mip_fallback;
+        local_stats.used_procedural_texture = texture.used_procedural_texture;
+        local_stats.added_procedural_mip_fallback = texture.added_procedural_mip_fallback;
         local_stats.texture_width = texture.width;
 
         stats = local_stats;
@@ -169,7 +169,8 @@ bool MaggiePatchStreamTexture(
     const std::filesystem::path &mpt_path,
     const std::filesystem::path &texture_path,
     MaggieStreamTexturePatchStats &stats,
-    std::string &error_message)
+    std::string &error_message,
+    MaggieProceduralTexturePattern fallback_pattern)
 {
     MaggieStreamTexturePatchStats local_stats;
 
@@ -181,7 +182,8 @@ bool MaggiePatchStreamTexture(
             throw std::runtime_error("DDS texture path is empty");
         }
 
-        const maggie_stream::TexturePayload texture = maggie_stream::LoadDdsTexturePayload(texture_path, 0);
+        const maggie_stream::TexturePayload texture =
+            maggie_stream::LoadDdsTexturePayload(texture_path, 0, fallback_pattern);
         std::vector<std::uint8_t> texture_section;
         maggie_stream::AppendTexturePayload(texture_section, texture);
 
@@ -237,7 +239,7 @@ bool MaggiePatchStreamTexture(
 
         local_stats.texture_width = texture.width;
         local_stats.output_bytes = output_size;
-        local_stats.added_checker_mip_fallback = texture.added_checker_mip_fallback;
+        local_stats.added_procedural_mip_fallback = texture.added_procedural_mip_fallback;
         stats = local_stats;
         error_message.clear();
         return true;

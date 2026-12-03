@@ -11,7 +11,10 @@ namespace maggie_gui
 {
 int TextureExponentFromWidth(std::uint32_t width);
 
-std::string BuildTextureInfoLabel(const std::filesystem::path &texture_path, int texture_size);
+std::string BuildTextureInfoLabel(
+    const std::filesystem::path &texture_path,
+    int texture_size,
+    MaggieProceduralTexturePattern fallback_pattern);
 
 bool LoadDdsDxt1MipLevels(
     const std::filesystem::path &texture_path,

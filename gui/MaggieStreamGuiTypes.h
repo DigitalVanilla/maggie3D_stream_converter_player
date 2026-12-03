@@ -23,8 +23,18 @@ inline constexpr int kPathBufferSize = 1024;
 inline constexpr int kCommandBufferSize = 4096;
 inline constexpr int kPreviewCheckerMinExponent = 5;
 inline constexpr int kPreviewCheckerMaxExponent = 10;
-inline constexpr int kPreviewCheckerTilePixels = 16;
 inline constexpr double kPreviewTicksPerSecond = 50.0;
+inline constexpr std::array<const char *, 12> kProceduralPatternNames = {
+    "Checkerboard", "UV Test Grid", "Grid", "Stripes", "Dots", "Color Bars",
+    "UV Coordinates", "Labeled Checker", "Concentric Rings", "Diagonal Checker", "Brick Tiles", "Marble",
+};
+static_assert(kProceduralPatternNames.size() == static_cast<std::size_t>(MaggieProceduralTexturePattern::Count));
+
+inline const char *ProceduralPatternName(MaggieProceduralTexturePattern pattern)
+{
+    const auto index = static_cast<std::size_t>(pattern);
+    return index < kProceduralPatternNames.size() ? kProceduralPatternNames[index] : "Checkerboard";
+}
 
 struct Vec2
 {
@@ -72,8 +82,9 @@ enum class ShadingMode
 struct PreviewOptions
 {
     ShadingMode shading = ShadingMode::Gouraud;
+    MaggieProceduralTexturePattern fallback_pattern = MaggieProceduralTexturePattern::Checkerboard;
     bool texture_enabled = true;
-    bool checker_enabled = true;
+    bool fallback_enabled = true;
     bool wireframe_enabled = true;
     bool xray_wire = false;
     bool backface_culling = false;

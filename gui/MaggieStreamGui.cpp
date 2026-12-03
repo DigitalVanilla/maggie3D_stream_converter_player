@@ -1123,6 +1123,11 @@ private:
                 time_per_frame_ = std::stoi(value);
             } else if (key == "texture_size") {
                 texture_size_ = std::stoi(value);
+            } else if (key == "fallback_pattern") {
+                const int pattern = std::stoi(value);
+                if (pattern >= 0 && pattern < static_cast<int>(kProceduralPatternNames.size())) {
+                    preview_options_.fallback_pattern = static_cast<MaggieProceduralTexturePattern>(pattern);
+                }
             } else if (key == "ui_theme") {
                 ui_theme_ = ClampUiThemeIndex(std::stoi(value));
             } else if (key == "wire_color_r") {
@@ -1230,6 +1235,7 @@ private:
             WritePreference(file, "bake_objects", BufferText(bake_objects_));
             WritePreference(file, "time_per_frame", time_per_frame_);
             WritePreference(file, "texture_size", texture_size_);
+            WritePreference(file, "fallback_pattern", static_cast<int>(preview_options_.fallback_pattern));
             WritePreference(file, "ui_theme", ui_theme_);
             WritePreference(file, "wire_color_r", preview_options_.wire_color.x);
             WritePreference(file, "wire_color_g", preview_options_.wire_color.y);
@@ -1482,8 +1488,11 @@ private:
     void EnsurePreviewCheckerTexture()
     {
         const int base_level = PreviewCheckerBaseLevelFromTextureSize(texture_size_);
-        if (checker_texture_ == 0) {
-            checker_texture_ = CreateCheckerTexture();
+        const MaggieProceduralTexturePattern pattern = preview_options_.fallback_pattern;
+        if (checker_texture_ == 0 || checker_texture_pattern_ != pattern) {
+            DeletePreviewCheckerTexture();
+            checker_texture_ = CreateProceduralTexture(pattern);
+            checker_texture_pattern_ = pattern;
         }
         if (checker_texture_base_level_ == base_level) {
             return;
@@ -1623,7 +1632,8 @@ private:
         if (BufferText(texture_path_).empty() && ActivePreviewTextureIsMpt()) {
             texture_info_ = "No external .DDS selected.";
         } else {
-            texture_info_ = BuildTextureInfoLabel(BufferText(texture_path_), texture_size_);
+            texture_info_ = BuildTextureInfoLabel(
+                BufferText(texture_path_), texture_size_, preview_options_.fallback_pattern);
         }
         ReloadPreviewDdsTexture();
     }
@@ -1686,7 +1696,12 @@ private:
 
         MaggieStreamTexturePatchStats stats;
         std::string error_message;
-        if (!MaggiePatchStreamTexture(mpt_model_.path, texture_path, stats, error_message)) {
+        if (!MaggiePatchStreamTexture(
+                mpt_model_.path,
+                texture_path,
+                stats,
+                error_message,
+                preview_options_.fallback_pattern)) {
             ShowMptPatchAlert(error_message);
             return;
         }
@@ -1705,8 +1720,8 @@ private:
         preview_status_ =
             "Patched .DDS texture in " +
             mpt_model_.path.filename().string();
-        if (stats.added_checker_mip_fallback) {
-            preview_status_ += " (missing DDS mips filled with checker data)";
+        if (stats.added_procedural_mip_fallback) {
+            preview_status_ += " (missing DDS mips filled with selected pattern)";
         }
     }
 
@@ -2444,7 +2459,13 @@ private:
             preview_options_.shading = shading_index == 0 ? ShadingMode::Flat : ShadingMode::Gouraud;
         }
         ImGui::Checkbox("Texture", &preview_options_.texture_enabled);
-        ImGui::Checkbox("Checker", &preview_options_.checker_enabled);
+        ImGui::Checkbox("Fallback texture", &preview_options_.fallback_enabled);
+        int pattern_index = static_cast<int>(preview_options_.fallback_pattern);
+        if (ImGui::Combo("Fallback pattern", &pattern_index,
+                         kProceduralPatternNames.data(), static_cast<int>(kProceduralPatternNames.size()))) {
+            preview_options_.fallback_pattern = static_cast<MaggieProceduralTexturePattern>(pattern_index);
+            RefreshTextureInfo();
+        }
         ImGui::Checkbox("Wireframe", &preview_options_.wireframe_enabled);
         ImGui::SameLine();
         ImGui::ColorEdit4(
@@ -3230,6 +3251,7 @@ private:
         options.output_path = BufferText(output_path_);
         options.time_per_frame = static_cast<std::uint32_t>(std::max(time_per_frame_, 1));
         options.max_frames = static_cast<std::uint32_t>(std::max(max_frames_, 0));
+        options.fallback_pattern = preview_options_.fallback_pattern;
         // DDS mip selection is an inspection-only preview control; conversion embeds
         // the DDS top level and lets the converter validate/infer its real size.
         options.texture_width = options.texture_path.empty() ? TextureWidthFromGuiValue(texture_size_) : 0U;
@@ -3291,6 +3313,7 @@ private:
     GLuint checker_texture_ = 0;
     GLuint dds_texture_ = 0;
     int checker_texture_base_level_ = -1;
+    MaggieProceduralTexturePattern checker_texture_pattern_ = MaggieProceduralTexturePattern::Checkerboard;
 
     std::array<char, kPathBufferSize> input_path_{};
     std::array<char, kPathBufferSize> texture_path_{};

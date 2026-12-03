@@ -346,12 +346,16 @@ int TextureExponentFromWidth(std::uint32_t width)
     return exponent;
 }
 
-std::string BuildTextureInfoLabel(const std::filesystem::path &texture_path, int texture_size)
+std::string BuildTextureInfoLabel(
+    const std::filesystem::path &texture_path,
+    int texture_size,
+    MaggieProceduralTexturePattern fallback_pattern)
 {
     if (texture_path.empty()) {
         return
             "No external .DDS selected.\n"
-            "Preview texture: generated checker, " + TextureSizeLabelFromExponent(texture_size);
+            "Preview texture: " + std::string(ProceduralPatternName(fallback_pattern)) +
+            ", " + TextureSizeLabelFromExponent(texture_size);
     }
 
     std::ifstream file(texture_path, std::ios::binary);
@@ -398,7 +402,7 @@ std::string BuildTextureInfoLabel(const std::filesystem::path &texture_path, int
         if (available_mips >= stream_mips_needed) {
             info << "\nStream mips: complete to 32x32";
         } else {
-            info << "\nStream mips: missing lower levels; checker fallback will fill them";
+            info << "\nStream mips: missing lower levels; procedural fallback will fill them";
         }
     } else {
         info << "\nExpected: square power-of-two DXT1 from 32x32 to 1024x1024";

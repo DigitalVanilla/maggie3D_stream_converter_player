@@ -22,7 +22,6 @@ inline constexpr int kStreamMinMipTextureSize = 5;
 inline constexpr int kStreamMaxMipTextureSize = 10;
 inline constexpr std::size_t kMaxIndexedVertices = 0xffffU;
 inline constexpr std::size_t kDdsHeaderSize = 128;
-inline constexpr std::uint32_t kFallbackCheckerTilePixels = 16;
 
 struct Vec2
 {
@@ -76,8 +75,8 @@ struct TexturePayload
     std::uint32_t width = 0;
     int texture_size = 0;
     bool used_dds_texture = false;
-    bool used_checker_texture = false;
-    bool added_checker_mip_fallback = false;
+    bool used_procedural_texture = false;
+    bool added_procedural_mip_fallback = false;
 };
 
 inline std::string ToLower(std::string value)

@@ -122,7 +122,7 @@ bool ReadInteractiveOptions(MaggieStreamConvertOptions &options)
     const std::string output_path = ReadLineWithDefault("Output .mpt", default_output.string());
     options.output_path = output_path;
 
-    const std::string texture_path = ReadLineWithDefault("Texture DDS, blank for checker fallback", "");
+    const std::string texture_path = ReadLineWithDefault("Texture DDS, blank for procedural fallback", "");
     if (!texture_path.empty()) {
         options.texture_path = texture_path;
     }
@@ -263,14 +263,14 @@ bool IsInfoRequest(int argc, char *argv[])
 
 std::string TextureSummary(const MaggieStreamConvertStats &stats)
 {
-    if (stats.used_dds_texture && stats.added_checker_mip_fallback) {
-        return "DDS top level plus checker fallback mips";
+    if (stats.used_dds_texture && stats.added_procedural_mip_fallback) {
+        return "DDS top level plus procedural fallback mips";
     }
     if (stats.used_dds_texture) {
         return "DDS mip chain";
     }
-    if (stats.used_checker_texture) {
-        return "generated 16x16 checker fallback";
+    if (stats.used_procedural_texture) {
+        return "generated procedural fallback texture (checkerboard by default)";
     }
     return "none";
 }

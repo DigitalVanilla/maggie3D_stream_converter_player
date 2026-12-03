@@ -301,13 +301,23 @@ build/maggie-stream-gui.exe
 By default the Makefile looks for ImGui and SDL3 here:
 
 ```text
-D:/SDK/imgui
-D:/SDK/SDL3
+Y:/SDK/imgui
+Y:/SDK/SDL3
 ```
 
-Override `IMGUI_DIR` or `SDL3_DIR` on the make command line if your local SDK paths change. The GUI can scan OBJ folders or filename patterns, preview the selected OBJ frame with flat/Gouraud shading, checker texture, wireframe, X-ray wire, and back-face culling toggles, and run conversion through the shared core API. After opening an MPT for inspection, `Patch .DDS` replaces only its embedded texture section with the selected DXT1 DDS and preserves all geometry and animation data.
+Override `IMGUI_DIR` or `SDL3_DIR` on the make command line if your local SDK paths change. The GUI can scan OBJ folders or filename patterns, preview the selected OBJ frame with flat/Gouraud shading, twelve procedural fallback patterns, wireframe, X-ray wire, and back-face culling toggles, and run conversion through the shared core API. After opening an MPT for inspection, `Patch .DDS` replaces only its embedded texture section with the selected DXT1 DDS and preserves all geometry and animation data.
 
-The GUI stores convenience settings such as Blender path and FBX bake fields in `maggie-stream-gui.pref` in the project root.
+The fallback selector includes Checkerboard, UV Test Grid, Grid, Stripes, Dots,
+Color Bars, UV Coordinates (red = U, green = V), Labeled Checker (A1–D4),
+Concentric Rings, Diagonal Checker, Brick Tiles, and Marble. The selected pattern
+is shared by the preview and exported DXT1 texture. Brick Tiles and Marble repeat
+across texture edges; the marble is deterministic so it stays stable during animation.
+
+The GUI stores convenience settings such as Blender path, FBX bake fields, and the selected fallback pattern in `maggie-stream-gui.pref` in the project root.
+
+Run the texture regression checks with `make test`. They cover all twelve patterns
+at 32–1024 pixels, stripe spacing, UV palette bounds, and complete or truncated
+DDS mip chains. The tests remove their temporary DDS fixture after running.
 
 ## Release Package
 

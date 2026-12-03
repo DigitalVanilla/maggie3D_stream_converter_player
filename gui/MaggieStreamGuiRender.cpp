@@ -1,4 +1,5 @@
 #include "MaggieStreamGuiRender.h"
+#include "core/ProceduralTexture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -101,26 +102,6 @@ void ResetOpenGlForFixedPipeline()
     }
 }
 
-std::vector<unsigned char> MakeCheckerRgbLevel(std::uint32_t width)
-{
-    const std::uint32_t height = width;
-    std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * height * 3U);
-
-    for (std::uint32_t y = 0; y < height; ++y) {
-        for (std::uint32_t x = 0; x < width; ++x) {
-            const bool white =
-                (((x / kPreviewCheckerTilePixels) +
-                  (y / kPreviewCheckerTilePixels)) % 2U) == 0;
-            const unsigned char value = white ? 230 : 28;
-            const std::size_t offset = (static_cast<std::size_t>(y) * width + x) * 3U;
-            pixels[offset + 0] = value;
-            pixels[offset + 1] = value;
-            pixels[offset + 2] = value;
-        }
-    }
-
-    return pixels;
-}
 }
 
 int PreviewCheckerBaseLevelFromTextureSize(int texture_size)
@@ -157,7 +138,7 @@ GLuint CreateOpenGlTextureFromRgba(
     return texture;
 }
 
-GLuint CreateCheckerTexture()
+GLuint CreateProceduralTexture(MaggieProceduralTexturePattern pattern)
 {
     GLuint texture = 0;
 
@@ -172,7 +153,7 @@ GLuint CreateCheckerTexture()
 
     for (int exponent = kPreviewCheckerMaxExponent; exponent >= kPreviewCheckerMinExponent; --exponent) {
         const std::uint32_t width = 1U << static_cast<std::uint32_t>(exponent);
-        const std::vector<unsigned char> pixels = MakeCheckerRgbLevel(width);
+        const std::vector<unsigned char> pixels = maggie_stream::MakeProceduralRgbLevel(pattern, width);
         glTexImage2D(
             GL_TEXTURE_2D,
             kPreviewCheckerMaxExponent - exponent,
@@ -282,7 +263,7 @@ void RenderPreviewOpenGl(const PreviewRenderJob &job)
 
     const GLuint preview_texture = job.dds_texture != 0
         ? job.dds_texture
-        : (job.options.checker_enabled ? job.checker_texture : 0);
+        : (job.options.fallback_enabled ? job.checker_texture : 0);
     if (job.options.texture_enabled && preview_texture != 0) {
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, preview_texture);
