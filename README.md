@@ -3,6 +3,17 @@
 Small terminal converter for `.obj` morph frames into the `.mpt` stream format
 used by `SpyMaggieStreamLoad`.
 
+## Version 1.1.0 — 2026-12-03
+
+- Twelve procedural fallback patterns shared by GUI preview and DXT1 MPT output.
+- Saved fallback-pattern selection and accurate texture descriptions.
+- Fixed UV Test Grid palette bounds and stripe spacing across texture sizes.
+- Fixed fallback handling for incomplete DDS mip chains.
+- Repaired the sphere-wave sample's UV seams and poles across all 50 OBJ frames.
+- Updated default SDK paths to `Y:/SDK` and added `make test` texture regression checks.
+
+The MPT file format and minimum player version remain 1.0.0.
+
 ## Demo Scene Production
 
 This tool was used to create the `Spy Girl` demo by Oranges for Deadline 2026.
@@ -340,7 +351,6 @@ maggie-stream-converter.exe
 maggie-stream-gui.exe
 SDL3.dll
 README.md
-LICENSE.txt
 tools/bake_fbx_to_obj_sequence.py
 samples/
 ```
@@ -349,4 +359,10 @@ Use `RELEASE_DIR` to write the package somewhere else inside this checkout:
 
 ```sh
 make release RELEASE_DIR=release-test
+```
+
+To force a fresh 1.1.0 build while keeping earlier release packages, use:
+
+```sh
+make -B release RELEASE_DIR=release/1.1.0
 ```
