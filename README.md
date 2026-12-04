@@ -3,6 +3,16 @@
 Small terminal converter for `.obj` morph frames into the `.mpt` stream format
 used by `SpyMaggieStreamLoad`.
 
+## Version 1.1.1 — 2026-12-04
+
+- Added bending-ribbon and waving-flag samples, each with 50 OBJ frames and an MPT.
+- Textureless MPTs use the selected generated fallback without inheriting an old DDS.
+- Selecting a fallback pattern can override an embedded texture for preview; uncheck
+  **Use generated texture** to restore the loaded texture without changing the file.
+- Added MPT preview regression checks and a reproducible sample-generation script.
+
+The MPT file format and minimum player version remain 1.0.0.
+
 ## Version 1.1.0 — 2026-12-03
 
 - Twelve procedural fallback patterns shared by GUI preview and DXT1 MPT output.
@@ -292,8 +302,35 @@ blender -b --python tools/bake_fbx_to_obj_sequence.py -- --fbx dance.fbx --out d
 ## Smoke Test
 
 ```sh
-build/maggie-stream-converter.exe samples/triangle build/triangle.mpt
+build/maggie-stream-converter.exe samples/waving_flag build/waving_flag.mpt
 ```
+
+## Animated Samples
+
+| Folder | Animation | Frames | Vertices | Triangles |
+| --- | --- | ---: | ---: | ---: |
+| `samples/bending_ribbon` | A ribbon bending and twisting along its length | 50 | 441 | 768 |
+| `samples/waving_flag` | A waving flag with its left edge fixed | 50 | 693 | 1280 |
+
+Each folder contains numbered OBJ frames and an MPT named after the folder,
+with a 512x512 checker texture. Both animations loop over two seconds at
+25 fps (2 ticks per frame). Vertex order, triangle layout, and UVs stay constant
+throughout each sequence; the UVs cover the full 0–1 square.
+
+Open the MPT in the GUI for immediate playback. To try the procedural patterns,
+select the sample folder with **Folder...**, click **Scan Frames**, and choose a
+**Fallback pattern**. These are single-surface meshes; leave back-face culling
+off to see them from either side.
+
+To regenerate these sample files after building the CLI:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/generate_animated_samples.ps1 -Force
+```
+
+The generator checks loop closure, fixed flag anchors, and triangle areas before
+exporting. `-Force` permits replacing the generated OBJ and MPT files in these two
+folders; without it, existing folders are left untouched.
 
 ## GUI
 
@@ -325,6 +362,16 @@ is shared by the preview and exported DXT1 texture. Brick Tiles and Marble repea
 across texture edges; the marble is deterministic so it stays stable during animation.
 
 The GUI stores convenience settings such as Blender path, FBX bake fields, and the selected fallback pattern in `maggie-stream-gui.pref` in the project root.
+
+Opening an MPT uses its embedded texture when available, or the selected fallback
+pattern when it has none. Choosing a **Fallback pattern** switches to that generated
+texture immediately, including when an MPT contains an embedded checker. Uncheck
+**Use generated texture** to restore the loaded texture. This is a preview override;
+it does not modify the MPT on disk. Loading a DDS selects that DDS for preview.
+
+`make test-preview` checks MPT loading and texture selection, including textureless
+files, generated overrides, and restoring embedded textures. It needs the GUI SDK
+headers but does not open a window.
 
 Run the texture regression checks with `make test`. They cover all twelve patterns
 at 32–1024 pixels, stripe spacing, UV palette bounds, and complete or truncated
@@ -361,8 +408,8 @@ Use `RELEASE_DIR` to write the package somewhere else inside this checkout:
 make release RELEASE_DIR=release-test
 ```
 
-To force a fresh 1.1.0 build while keeping earlier release packages, use:
+To force a fresh 1.1.1 build while keeping earlier release packages, use:
 
 ```sh
-make -B release RELEASE_DIR=release/1.1.0
+make -B release RELEASE_DIR=release/1.1.1
 ```

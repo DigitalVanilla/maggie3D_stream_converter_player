@@ -1290,6 +1290,7 @@ private:
                 SetBufferText(output_path_, EnsureMptExtension(result.path));
                 break;
             case DialogKind::TextureDds:
+                preview_options_.generated_texture_override = false;
                 DeletePreviewDdsTexture();
                 SetBufferText(texture_path_, result.path);
                 RefreshTextureInfo();
@@ -1629,6 +1630,11 @@ private:
     void RefreshTextureInfo()
     {
         EnsurePreviewCheckerTexture();
+        if (preview_options_.generated_texture_override) {
+            texture_info_ = "Preview texture: " + std::string(ProceduralPatternName(preview_options_.fallback_pattern)) +
+                " (generated, preview only)";
+            return;
+        }
         if (BufferText(texture_path_).empty() && ActivePreviewTextureIsMpt()) {
             texture_info_ = "No external .DDS selected.";
         } else {
@@ -1642,7 +1648,9 @@ private:
     {
         SetBufferText(texture_path_, "");
         DeletePreviewDdsTexture();
+        preview_options_.generated_texture_override = false;
         preview_options_.texture_enabled = true;
+        preview_options_.fallback_enabled = true;
         RefreshTextureInfo();
     }
 
@@ -1653,6 +1661,11 @@ private:
 
     void RefreshMptEmbeddedPreviewTexture()
     {
+        // A newly opened MPT must not inherit an unrelated DDS or preview override.
+        SetBufferText(texture_path_, "");
+        preview_options_.generated_texture_override = false;
+        preview_options_.texture_enabled = true;
+        preview_options_.fallback_enabled = true;
         DeletePreviewDdsTexture();
         RefreshMptInfo();
         if (!mpt_model_.texture_mips.empty()) {
@@ -1713,6 +1726,7 @@ private:
             return;
         }
 
+        preview_options_.generated_texture_override = false;
         DeletePreviewDdsTexture();
         RefreshMptInfo();
         RefreshTextureInfo();
@@ -2387,6 +2401,7 @@ private:
         ImGui::Dummy(ImVec2(0.0f, kInputGroupGapY));
 
         if (ImGui::InputText(".DDS texture", texture_path_.data(), texture_path_.size())) {
+            preview_options_.generated_texture_override = false;
             DeletePreviewDdsTexture();
             RefreshTextureInfo();
         }
@@ -2421,6 +2436,7 @@ private:
             for (std::size_t i = 0; i < kTextureSizeChoices.size(); ++i) {
                 const bool selected = static_cast<int>(i) == texture_choice;
                 const bool choice_enabled =
+                    preview_options_.generated_texture_override ||
                     preview_texture_mips_.empty() ||
                     HasActivePreviewTextureMip(kTextureSizeChoices[i].exponent);
                 if (!choice_enabled) {
@@ -2460,10 +2476,28 @@ private:
         }
         ImGui::Checkbox("Texture", &preview_options_.texture_enabled);
         ImGui::Checkbox("Fallback texture", &preview_options_.fallback_enabled);
+        if (mpt_model_.loaded || dds_texture_ != 0) {
+            if (ImGui::Checkbox("Use generated texture", &preview_options_.generated_texture_override)) {
+                preview_options_.texture_enabled = true;
+                preview_options_.fallback_enabled = true;
+                if (!preview_options_.generated_texture_override && mpt_model_.loaded &&
+                    BufferText(texture_path_).empty() && !mpt_model_.texture_mips.empty() &&
+                    !ActivePreviewTextureIsMpt()) {
+                    SetActivePreviewTextureMips(mpt_model_.texture_mips, "mpt:" + mpt_model_.path.string());
+                }
+                RefreshTextureInfo();
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("Override the loaded texture for preview. Uncheck to restore it. The MPT file is unchanged.");
+            }
+        }
         int pattern_index = static_cast<int>(preview_options_.fallback_pattern);
         if (ImGui::Combo("Fallback pattern", &pattern_index,
                          kProceduralPatternNames.data(), static_cast<int>(kProceduralPatternNames.size()))) {
             preview_options_.fallback_pattern = static_cast<MaggieProceduralTexturePattern>(pattern_index);
+            preview_options_.generated_texture_override = mpt_model_.loaded || dds_texture_ != 0;
+            preview_options_.texture_enabled = true;
+            preview_options_.fallback_enabled = true;
             RefreshTextureInfo();
         }
         ImGui::Checkbox("Wireframe", &preview_options_.wireframe_enabled);
@@ -2905,8 +2939,11 @@ private:
 
     void ApplyScanFramesResult(PreviewLoadResult result)
     {
+        if (ActivePreviewTextureIsMpt()) DeletePreviewDdsTexture();
+        preview_options_.generated_texture_override = false;
         mpt_model_ = {};
         RefreshMptInfo();
+        RefreshTextureInfo();
         frame_files_ = std::move(result.frame_files);
         available_frame_count_ = result.available_frame_count;
         max_frames_ = result.max_frames;

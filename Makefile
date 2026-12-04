@@ -47,8 +47,10 @@ GUI_CXXFLAGS := $(CXXFLAGS) -I. -I$(IMGUI_DIR) -I$(IMGUI_DIR)/backends -I$(SDL3_
 GUI_LDFLAGS := -L$(SDL3_DIR)/lib -lSDL3 -lopengl32 -mwindows
 TEST_TARGET := build/texture-tests.exe
 TEST_SRCS := tests/TextureTests.cpp core/TexturePayload.cpp core/ProceduralTexture.cpp
+PREVIEW_TEST_TARGET := build/preview-texture-tests.exe
+PREVIEW_TEST_SRCS := tests/PreviewTextureTests.cpp gui/MaggieStreamGuiPreviewIO.cpp $(filter-out cli/converter.cpp,$(SRCS))
 
-.PHONY: all cli gui test release rebuild-release clean clean-release
+.PHONY: all cli gui test test-preview release rebuild-release clean clean-release
 
 all: $(TARGET)
 
@@ -58,6 +60,13 @@ gui: $(GUI_TARGET)
 
 test: $(TEST_TARGET)
 	./$(TEST_TARGET)
+
+test-preview: $(PREVIEW_TEST_TARGET)
+	./$(PREVIEW_TEST_TARGET)
+
+$(PREVIEW_TEST_TARGET): $(PREVIEW_TEST_SRCS) $(GUI_HDRS) Makefile
+	powershell -NoProfile -Command "New-Item -ItemType Directory -Force '$(dir $@)' | Out-Null"
+	$(CXX) $(GUI_CXXFLAGS) -D_GLIBCXX_ASSERTIONS -o $@ $(PREVIEW_TEST_SRCS)
 
 $(TEST_TARGET): $(TEST_SRCS) $(HDRS) Makefile
 	powershell -NoProfile -Command "New-Item -ItemType Directory -Force '$(dir $@)' | Out-Null"

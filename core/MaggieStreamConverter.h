@@ -24,7 +24,7 @@ enum class MaggieProceduralTexturePattern : std::uint32_t
 };
 
 inline constexpr const char *kMaggieStreamConverterName = "Maggie Stream Converter";
-inline constexpr const char *kMaggieStreamConverterVersion = "1.1.0";
+inline constexpr const char *kMaggieStreamConverterVersion = "1.1.1";
 
 std::uint32_t MaggieStreamMptFormatVersion();
 std::uint32_t MaggieStreamMptMinPlayerVersion();

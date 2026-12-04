@@ -261,10 +261,8 @@ void RenderPreviewOpenGl(const PreviewRenderJob &job)
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, material);
     glShadeModel(job.options.shading == ShadingMode::Gouraud ? GL_SMOOTH : GL_FLAT);
 
-    const GLuint preview_texture = job.dds_texture != 0
-        ? job.dds_texture
-        : (job.options.fallback_enabled ? job.checker_texture : 0);
-    if (job.options.texture_enabled && preview_texture != 0) {
+    const GLuint preview_texture = SelectPreviewTexture(job.options, job.dds_texture, job.checker_texture);
+    if (preview_texture != 0) {
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, preview_texture);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);

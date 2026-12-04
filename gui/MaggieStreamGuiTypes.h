@@ -85,11 +85,19 @@ struct PreviewOptions
     MaggieProceduralTexturePattern fallback_pattern = MaggieProceduralTexturePattern::Checkerboard;
     bool texture_enabled = true;
     bool fallback_enabled = true;
+    bool generated_texture_override = false;
     bool wireframe_enabled = true;
     bool xray_wire = false;
     bool backface_culling = false;
     ImVec4 wire_color = ImVec4(0.05f, 0.82f, 0.95f, 1.0f);
 };
+
+inline GLuint SelectPreviewTexture(const PreviewOptions &options, GLuint loaded_texture, GLuint generated_texture)
+{
+    if (!options.texture_enabled) return 0;
+    if (loaded_texture != 0 && !options.generated_texture_override) return loaded_texture;
+    return options.fallback_enabled ? generated_texture : 0;
+}
 
 struct PreviewRenderJob
 {
